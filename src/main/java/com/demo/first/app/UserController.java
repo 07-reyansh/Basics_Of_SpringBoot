@@ -4,7 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,7 +52,7 @@ public class UserController {
     public ResponseEntity<User> updateUser(@RequestBody User user) {
         User updated=userService.updateUser(user);
         if(updated==null){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+           throw new IllegalArgumentException("User with id "+user.getId()+" not found");
         }
         return ResponseEntity.status(HttpStatus.OK).body(updated);
 
@@ -82,5 +84,15 @@ public class UserController {
     public String getinfo(@RequestHeader ("User-Agent")  String userAgent) {
         return userAgent;
     }
+//  Exception handling method
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String,Object>> handleIllegalArgumentException(IllegalArgumentException e) {
+        Map<String,Object> map=new HashMap<>();
+        map.put("timestamp", LocalDateTime.now());
+        map.put("message", e.getMessage());
+        map.put("status", HttpStatus.BAD_REQUEST);
+        map.put("error", "Bad Request");
+        return new ResponseEntity<>(map,HttpStatus.BAD_REQUEST);
 
+    }
 }
