@@ -13,54 +13,62 @@ import java.util.Map;
 @RestController
 @RequestMapping("/user")
 public class UserController {
-    private Map<Integer, User> userDb = new HashMap<>();
+
+    private UserService userService=new UserService();
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @PostMapping
-    public ResponseEntity<String> createUser(@RequestBody User user) {
-        userDb.putIfAbsent(user.getId(), user);
-        return ResponseEntity.status(HttpStatus.CREATED).body("User created successfully");
+    public ResponseEntity<User> createUser(@RequestBody User user) {
+//        userDb.putIfAbsent(user.getId(), user);
+        User createdUser=userService.createUser(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
     }
 
     @GetMapping("/{userid}")
     public ResponseEntity<User> getUser(@PathVariable(value="userid",required=false) int id) {
-        if (!userDb.containsKey(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        User user=userService.getUserbyId(id);
+        if(user==null) {
+            return ResponseEntity.notFound().build();
         }
+        return ResponseEntity.ok(user);
 
-        return ResponseEntity.status(HttpStatus.OK).body(userDb.get(id));
+
     }
     @GetMapping("/{userId}/orders/{ordersId}")
     public ResponseEntity<User> getUserOrder(@PathVariable("userid") int id, @PathVariable("ordersId") int ordersId) {
-        if (!userDb.containsKey(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        User user=userService.getUserbyId(id);
+        if(user==null) {
+            return ResponseEntity.notFound().build();
         }
-        System.out.println(ordersId);
-
-        return ResponseEntity.status(HttpStatus.OK).body(userDb.get(id));
+        return ResponseEntity.ok(user);
     }
 
     @PutMapping
-    public String updateUser(@RequestBody User user) {
-        if (userDb.containsKey(user.getId())) {
-            userDb.put(user.getId(), user);
+    public ResponseEntity<User> updateUser(@RequestBody User user) {
+        User updated=userService.updateUser(user);
+        if(updated==null){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return "update Successful";
+        return ResponseEntity.status(HttpStatus.OK).body(updated);
 
     }
 
     @DeleteMapping("/{id}")
-    public String deleteUser(@PathVariable int id) {
-        if (!userDb.containsKey(id)) {
-            return "user not found";
+    public ResponseEntity<String> deleteUser(@PathVariable int id) {
+        boolean isDeleted=userService.deleteUser(id);
+        if (!isDeleted) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
+        return ResponseEntity.noContent().build();
 
-        userDb.remove(id);
-        return "delete Successful";
     }
 
     @GetMapping
     public List<User> getUsers() {
-        return new ArrayList<>(userDb.values());
+        return userService.getAllUsers();
     }
     @GetMapping("/search")
     //search?name=reyansh
@@ -68,7 +76,7 @@ public class UserController {
     ,@RequestParam(required = false,defaultValue = "email") String email
     ){
         System.out.println(name);
-        return ResponseEntity.status(HttpStatus.OK).body( new ArrayList<>(userDb.values()));
+        return ResponseEntity.status(HttpStatus.OK).body(userService.searchUsers(name,email));
     }
     @GetMapping("/info")
     public String getinfo(@RequestHeader ("User-Agent")  String userAgent) {
